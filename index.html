@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataLineage — Ancestry for Datasets</title>
+  <meta
+    name="description"
+    content="Know every branch of your training data. Dataset provenance and lineage tracking from raw sources and transformations to training splits for ML researchers and Master's students."
+  />
+  <!-- Tailwind CSS CDN for zero-build static hosting on Vercel -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    // Configure Tailwind theme tokens and typography
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: '#080a0f',
+            panel: '#0e131d',
+            panelAlt: '#141b29',
+            accent: '#38bdf8',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Subtle grid and radial glow background for technical precision */
+    body {
+      background-color: #080a0f;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(ellipse 75% 45% at 50% -8%, rgba(56, 189, 248, 0.14), transparent 70%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .lineage-node {
+      transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .lineage-node:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-400/20 selection:text-sky-200">
+  <!-- Sticky Top Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#080a0f]/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <a href="#" class="flex items-center gap-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-400/35 bg-sky-400/10 font-mono text-xs font-semibold text-sky-300">
+          DL
+        </span>
+        <span class="text-sm font-semibold tracking-tight text-white">DataLineage</span>
+        <span class="hidden rounded-full border border-slate-700/80 bg-slate-800/60 px-2 py-0.5 font-mono text-[11px] text-slate-400 sm:inline-block">
+          ancestry v0.1
+        </span>
+      </a>
+
+      <nav class="hidden items-center gap-6 text-sm text-slate-400 md:flex" aria-label="Primary navigation">
+        <a href="#explorer" class="transition hover:text-white">Explorer</a>
+        <a href="#pricing" class="transition hover:text-white">Pricing</a>
+        <a href="#faq" class="transition hover:text-white">FAQ</a>
+      </nav>
+
+      <a
+        href="#waitlist"
+        class="rounded-lg bg-sky-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400 sm:text-sm"
+      >
+        Join Waitlist
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="mx-auto max-w-6xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
+      <div class="mx-auto max-w-3xl text-center">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/10 px-3.5 py-1 font-mono text-xs text-sky-300">
+          <span>Dataset Provenance &amp; Lineage · Built for ML Researchers &amp; Master's Students</span>
+        </div>
+
+        <h1 class="text-4xl font-extrabold tracking-tight text-white sm:text-6xl sm:leading-[1.06]">
+          Know every branch of your training data.
+        </h1>
+
+        <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+          DataLineage is ancestry for datasets. Trace raw sources, preprocessing and filtering transformations,
+          and license tags all the way to your final training splits—so Master's theses, research papers,
+          and model audits stay reproducible without last-minute archaeology.
+        </p>
+
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a
+            href="#waitlist"
+            class="w-full rounded-lg bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400 sm:w-auto"
+          >
+            Join the Waitlist
+          </a>
+          <a
+            href="#explorer"
+            class="w-full rounded-lg border border-slate-700 bg-slate-900/80 px-6 py-3 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800/80 sm:w-auto"
+          >
+            Explore Sample Lineage
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Dataset Ancestry Explorer -->
+    <section id="explorer" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <div class="rounded-2xl border border-slate-800 bg-[#0e131d]/95 p-4 shadow-2xl sm:p-6">
+        <div class="flex flex-col justify-between gap-4 border-b border-slate-800/90 pb-5 lg:flex-row lg:items-center">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-sky-400">
+              Interactive Lineage Explorer
+            </span>
+            <h2 class="mt-1 text-xl font-bold text-white sm:text-2xl">
+              Inspect Dataset Ancestry From Origin to Split
+            </h2>
+            <p class="mt-1 text-sm text-slate-400">
+              Switch datasets and click any node to inspect source origin, license tags, transformations, and downstream splits.
+            </p>
+          </div>
+
+          <!-- Dataset Switcher Tabs -->
+          <div class="flex flex-wrap gap-2" role="tablist" aria-label="Sample ML and research datasets">
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-dataset="llm"
+              class="dataset-tab rounded-lg border border-sky-400/50 bg-sky-400/15 px-3 py-2 text-xs font-medium text-sky-200 transition sm:text-sm"
+            >
+              LLM Fine-Tuning Corpus
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-dataset="vision"
+              class="dataset-tab rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 sm:text-sm"
+            >
+              Multimodal Vision Split
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-dataset="biomed"
+              class="dataset-tab rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 sm:text-sm"
+            >
+              Biomedical / RAG Knowledge Base
+            </button>
+          </div>
+        </div>
+
+        <p id="dataset-summary" class="mt-4 text-sm text-slate-300"></p>
+
+        <div class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <!-- 3-Stage Ancestry Columns -->
+          <div class="lg:col-span-8">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between px-1">
+                  <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    1. Source Origins
+                  </span>
+                  <span class="font-mono text-[11px] text-slate-500">Raw Roots</span>
+                </div>
+                <div id="col-origins" class="space-y-3"></div>
+              </div>
+
+              <div class="space-y-3">
+                <div class="flex items-center justify-between px-1">
+                  <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    2. Transformations
+                  </span>
+                  <span class="font-mono text-[11px] text-slate-500">Steps</span>
+                </div>
+                <div id="col-transforms" class="space-y-3"></div>
+              </div>
+
+              <div class="space-y-3">
+                <div class="flex items-center justify-between px-1">
+                  <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    3. Downstream Splits
+                  </span>
+                  <span class="font-mono text-[11px] text-emerald-400">Versioned</span>
+                </div>
+                <div id="col-splits" class="space-y-3"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Node Detail Inspector -->
+          <aside class="lg:col-span-4">
+            <div id="inspector-panel" class="h-full rounded-xl border border-slate-800 bg-[#141b29]/95 p-5">
+              <!-- Populated by JavaScript -->
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <div class="mx-auto max-w-2xl text-center">
+        <span class="font-mono text-xs uppercase tracking-wider text-sky-400">Simple Pricing</span>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Start solo or equip your entire lab
+        </h2>
+        <p class="mt-2 text-sm text-slate-400 sm:text-base">
+          Transparent early-access plans tailored for individual Master's researchers and multi-student research groups.
+        </p>
+      </div>
+
+      <div class="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
+        <!-- Solo Researcher Card -->
+        <div class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0e131d] p-6 sm:p-7">
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold text-white">Solo Researcher</h3>
+              <span class="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
+                Thesis &amp; Indie
+              </span>
+            </div>
+            <p class="mt-2 text-sm text-slate-400">
+              For Master's students, PhDs, and solo builders tracking experiments and thesis datasets.
+            </p>
+            <div class="mt-5 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold tracking-tight text-white">$19</span>
+              <span class="font-mono text-sm text-slate-400">/month</span>
+            </div>
+
+            <ul class="mt-6 space-y-3 border-t border-slate-800/90 pt-5 text-sm text-slate-300">
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-mono text-sky-400">✓</span>
+                <span>Unlimited dataset ancestry trees &amp; split snapshots</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-mono text-sky-400">✓</span>
+                <span>Source origin, checksum &amp; license tag tracking</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-mono text-sky-400">✓</span>
+                <span>Markdown &amp; BibTeX/data-card lineage exports for papers</span>
+              </li>
+            </ul>
+          </div>
+
+          <a
+            href="#waitlist"
+            data-plan="Solo Researcher ($19/mo)"
+            class="plan-select-btn mt-8 block w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:border-sky-400 hover:bg-slate-800"
+          >
+            Join Solo Waitlist
+          </a>
+        </div>
+
+        <!-- Research Lab Card -->
+        <div class="flex flex-col justify-between rounded-2xl border border-sky-400/45 bg-[#0e131d] p-6 shadow-lg shadow-sky-950/20 sm:p-7">
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold text-white">Research Lab</h3>
+              <span class="rounded-full border border-sky-400/30 bg-sky-400/10 px-2.5 py-0.5 font-mono text-[11px] text-sky-300">
+                Team &amp; Lab
+              </span>
+            </div>
+            <p class="mt-2 text-sm text-slate-400">
+              For research groups and applied ML teams sharing corpora across semesters and contributors.
+            </p>
+            <div class="mt-5 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold tracking-tight text-white">$79</span>
+              <span class="font-mono text-sm text-slate-400">/month</span>
+            </div>
+
+            <ul class="mt-6 space-y-3 border-t border-slate-800/90 pt-5 text-sm text-slate-300">
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-mono text-sky-400">✓</span>
+                <span>Shared lab workspaces for students, postdocs &amp; engineers</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-mono text-sky-400">✓</span>
+                <span>Cross-project license &amp; restricted-source alerts</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 font-mono text-sky-400">✓</span>
+                <span>Audit-ready provenance reports &amp; student handoff logs</span>
+              </li>
+            </ul>
+          </div>
+
+          <a
+            href="#waitlist"
+            data-plan="Research Lab ($79/mo)"
+            class="plan-select-btn mt-8 block w-full rounded-lg bg-sky-400 px-4 py-2.5 text-center text-sm font-semibold text-slate-950 transition hover:bg-sky-300"
+          >
+            Join Lab Waitlist
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Waitlist Signup Form Section -->
+    <section id="waitlist" class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <div class="mx-auto max-w-2xl rounded-2xl border border-slate-800 bg-[#0e131d] p-6 shadow-xl sm:p-8">
+        <span class="font-mono text-xs uppercase tracking-wider text-sky-400">Early Access</span>
+        <h2 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Get on the DataLineage waitlist
+        </h2>
+        <p class="mt-2 text-sm text-slate-400">
+          Reserve early access and lock in founder pricing for your research workflow.
+        </p>
+
+        <!--
+          VERCEL / FORM BACKEND INTEGRATION NOTE:
+          This static page validates inputs and shows instant feedback locally out of the box.
+          To persist submissions on Vercel:
+          1) Formspree: Set form action="https://formspree.io/f/YOUR_FORM_ID" method="POST" and POST JSON/FormData in the submit handler.
+          2) Vercel Serverless Function: Create /api/waitlist.js in your repository and send a fetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }) inside the submit handler below.
+        -->
+        <form id="waitlist-form" class="mt-6 space-y-4" novalidate>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="waitlist-name" class="block text-xs font-medium text-slate-300">
+                Your name *
+              </label>
+              <input
+                id="waitlist-name"
+                name="name"
+                type="text"
+                required
+                placeholder="Fadil Anwar"
+                class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+              />
+            </div>
+
+            <div>
+              <label for="waitlist-email" class="block text-xs font-medium text-slate-300">
+                Email address *
+              </label>
+              <input
+                id="waitlist-email"
+                name="email"
+                type="email"
+                required
+                placeholder="you@university.edu"
+                class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="waitlist-role" class="block text-xs font-medium text-slate-300">
+                Role
+              </label>
+              <select
+                id="waitlist-role"
+                name="role"
+                class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+              >
+                <option value="Master's Student / Researcher">Master's Student / Researcher</option>
+                <option value="PhD / Academic Researcher">PhD / Academic Researcher</option>
+                <option value="Applied ML / AI Engineer">Applied ML / AI Engineer</option>
+                <option value="Research Lab Lead">Research Lab Lead</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="waitlist-plan" class="block text-xs font-medium text-slate-300">
+                Interested tier
+              </label>
+              <select
+                id="waitlist-plan"
+                name="plan"
+                class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+              >
+                <option value="Solo Researcher ($19/mo)">Solo Researcher ($19/mo)</option>
+                <option value="Research Lab ($79/mo)">Research Lab ($79/mo)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="waitlist-usecase" class="block text-xs font-medium text-slate-300">
+              What dataset lineage problem are you tackling? (Optional)
+            </label>
+            <textarea
+              id="waitlist-usecase"
+              name="usecase"
+              rows="2"
+              placeholder="e.g., Tracking mixed-license fine-tuning sets or multi-source RAG corpora..."
+              class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+            ></textarea>
+          </div>
+
+          <p
+            id="waitlist-error"
+            role="alert"
+            class="hidden rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+          >
+            Please enter both your name and a valid email address.
+          </p>
+
+          <button
+            type="submit"
+            class="w-full rounded-lg bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2 focus:ring-offset-[#0e131d]"
+          >
+            Join Waitlist
+          </button>
+        </form>
+
+        <div
+          id="waitlist-confirmation"
+          class="hidden mt-6 rounded-xl border border-emerald-400/35 bg-emerald-400/10 p-5"
+        >
+          <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <span class="font-mono text-xs font-medium uppercase tracking-wider text-emerald-300">
+                Waitlist Confirmed
+              </span>
+              <h3 class="mt-1 text-base font-semibold text-white">
+                You're on the list for DataLineage early access.
+              </h3>
+              <p id="confirmation-summary" class="mt-1 text-sm text-slate-300"></p>
+            </div>
+            <button
+              type="button"
+              id="waitlist-reset"
+              class="shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-slate-300 transition hover:border-slate-500 hover:text-white"
+            >
+              Submit another
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Concise FAQ Section -->
+    <section id="faq" class="mx-auto max-w-4xl px-4 pt-6 pb-20 sm:px-6">
+      <div class="text-center">
+        <span class="font-mono text-xs uppercase tracking-wider text-sky-400">FAQ</span>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Frequently asked questions
+        </h2>
+      </div>
+
+      <div class="mt-8 space-y-3">
+        <details class="group rounded-xl border border-slate-800 bg-[#0e131d] p-5" open>
+          <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-white sm:text-base">
+            <span>Why "ancestry for datasets"?</span>
+            <span class="ml-4 font-mono text-sky-400 transition group-open:rotate-45">+</span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-slate-400">
+            Just like a family tree shows where traits come from, DataLineage maps where every slice of training data came from—raw sources, license terms, and filtering or augmentation steps—so you can see exact lineage before training or publishing.
+          </p>
+        </details>
+
+        <details class="group rounded-xl border border-slate-800 bg-[#0e131d] p-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-white sm:text-base">
+            <span>Do I need to upload large raw files or sensitive data?</span>
+            <span class="ml-4 font-mono text-sky-400 transition group-open:rotate-45">+</span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-slate-400">
+            No. You can track lineage via source URIs, file hashes, transformation step metadata, row counts, and license tags without moving heavy or restricted datasets off your local machine, lab storage, or bucket.
+          </p>
+        </details>
+
+        <details class="group rounded-xl border border-slate-800 bg-[#0e131d] p-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-white sm:text-base">
+            <span>How does this help Master's students and research labs?</span>
+            <span class="ml-4 font-mono text-sky-400 transition group-open:rotate-45">+</span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-slate-400">
+            When thesis defense week or paper submission arrives, you don't have to guess which script filtered a dataset or which license applied to an external corpus. Every split keeps a clear record of its upstream steps.
+          </p>
+        </details>
+
+        <details class="group rounded-xl border border-slate-800 bg-[#0e131d] p-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-white sm:text-base">
+            <span>Can I host this landing page directly on Vercel?</span>
+            <span class="ml-4 font-mono text-sky-400 transition group-open:rotate-45">+</span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-slate-400">
+            Yes. This file is a single, self-contained <code class="font-mono text-xs text-sky-300">index.html</code> with no build step required—drop it into a folder or Git repo and deploy straight to Vercel.
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/80 bg-[#080a0f] py-8">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-slate-500 sm:flex-row sm:px-6">
+      <div class="flex items-center gap-2">
+        <span class="font-mono font-semibold text-slate-300">DataLineage</span>
+        <span>·</span>
+        <span>Ancestry for datasets</span>
+      </div>
+      <div class="font-mono">
+        Solo $19/mo · Lab $79/mo
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Sample ML and research datasets for the interactive ancestry explorer
+      const DATASETS = {
+        llm: {
+          summary:
+            'LLM Fine-Tuning Corpus — Supervised instruction & domain adaptation set combining curated research Q&A with open technical documentation.',
+          defaultNodeId: 'llm-step-1',
+          nodes: [
+            {
+              id: 'llm-orig-1',
+              stage: 'origins',
+              stageLabel: 'Source Origin',
+              name: 'OpenDocs Technical Corpus',
+              license: 'CC-BY-4.0',
+              licenseBadge: 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300',
+              metric: '142,000 docs',
+              originDetail: 'Snapshot v2026.09 from public documentation repositories (SHA-256 checksum recorded).',
+              transformationDetail: 'Extracted clean prose sections and code blocks; stripped site navigation and footers.',
+              downstreamSplit: 'Feeds "Deduplicated SFT Mix v1.2" (78% of final training rows).'
+            },
+            {
+              id: 'llm-orig-2',
+              stage: 'origins',
+              stageLabel: 'Source Origin',
+              name: 'Graduate Lab Prompt Pairs',
+              license: 'MIT / Research Use',
+              licenseBadge: 'border-sky-400/35 bg-sky-400/10 text-sky-300',
+              metric: '18,600 pairs',
+              originDetail: 'Authored during Master’s seminar benchmark sprint with reviewer sign-off.',
+              transformationDetail: 'Normalized formatting and validated answer grounding against reference notes.',
+              downstreamSplit: 'Feeds "Deduplicated SFT Mix v1.2" and "Held-Out Eval Suite".'
+            },
+            {
+              id: 'llm-step-1',
+              stage: 'transforms',
+              stageLabel: 'Transformation',
+              name: 'Dedup + Contamination Filter',
+              license: 'Inherited (CC-BY-4.0 + MIT)',
+              licenseBadge: 'border-amber-400/35 bg-amber-400/10 text-amber-300',
+              metric: '124,900 rows kept',
+              originDetail: 'Parents: OpenDocs Technical Corpus + Graduate Lab Prompt Pairs.',
+              transformationDetail: 'Removed near-duplicates (MinHash threshold 0.85) and n-gram overlaps with evaluation prompts.',
+              downstreamSplit: 'Produces "SFT Train Split (90%)" and "Validation Split (10%)" with zero eval leakage.'
+            },
+            {
+              id: 'llm-split-1',
+              stage: 'splits',
+              stageLabel: 'Downstream Split',
+              name: 'sft-train-v1.2.jsonl',
+              license: 'Audited · CC-BY-4.0 / MIT',
+              licenseBadge: 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300',
+              metric: '112,410 train examples',
+              originDetail: 'Derived from Dedup + Contamination Filter (commit 8a41c0e).',
+              transformationDetail: 'Shuffled with fixed seed 42; every example retains upstream source & license pointer.',
+              downstreamSplit: 'Ready for LoRA / full SFT run with full data-card provenance export.'
+            }
+          ]
+        },
+        vision: {
+          summary:
+            'Multimodal Vision Split — Paired imagery and structured captions/labels across field captures and open vision benchmarks.',
+          defaultNodeId: 'vis-step-1',
+          nodes: [
+            {
+              id: 'vis-orig-1',
+              stage: 'origins',
+              stageLabel: 'Source Origin',
+              name: 'Lab Field Camera & Sensor Set',
+              license: 'Lab Proprietary / Consent OK',
+              licenseBadge: 'border-sky-400/35 bg-sky-400/10 text-sky-300',
+              metric: '9,400 images',
+              originDetail: 'Captured across three field sessions with timestamp and site metadata.',
+              transformationDetail: 'Cropped regions of interest and paired with structured lab observation notes.',
+              downstreamSplit: 'Grouped by capture session to prevent train/test scene leakage.'
+            },
+            {
+              id: 'vis-orig-2',
+              stage: 'origins',
+              stageLabel: 'Source Origin',
+              name: 'Public Vision Benchmark Subset',
+              license: 'CC0 1.0 Public Domain',
+              licenseBadge: 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300',
+              metric: '24,500 image-text pairs',
+              originDetail: 'Filtered subset from open public domain vision-language collection.',
+              transformationDetail: 'Standardized aspect ratio and removed low-resolution thumbnails (<256px).',
+              downstreamSplit: 'Balanced alongside lab captures in "Multimodal Train v3.0".'
+            },
+            {
+              id: 'vis-step-1',
+              stage: 'transforms',
+              stageLabel: 'Transformation',
+              name: 'Group Split + Aspect Normalize',
+              license: 'Inherited (CC0 + Lab Consent)',
+              licenseBadge: 'border-amber-400/35 bg-amber-400/10 text-amber-300',
+              metric: '31,200 curated items',
+              originDetail: 'Parents: Lab Field Camera & Sensor Set + Public Vision Benchmark Subset.',
+              transformationDetail: 'Applied group-aware splitting by scene/session ID and logged deterministic crop parameters.',
+              downstreamSplit: 'Feeds "mm-train-v3.0" and "mm-holdout-v3.0".'
+            },
+            {
+              id: 'vis-split-1',
+              stage: 'splits',
+              stageLabel: 'Downstream Split',
+              name: 'mm-train-v3.0-manifest',
+              license: 'Audited · Session-Isolated',
+              licenseBadge: 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300',
+              metric: '28,080 train / 3,120 val',
+              originDetail: 'Derived from Group Split + Aspect Normalize (manifest sha256: 5c9d21...).',
+              transformationDetail: 'Verified zero overlap of scene IDs or perceptual hashes across splits.',
+              downstreamSplit: 'Consumed by multimodal encoder-decoder training pipeline.'
+            }
+          ]
+        },
+        biomed: {
+          summary:
+            'Biomedical / RAG Knowledge Base — Evidence-linked scientific passages and curated entity relations built for grounded retrieval.',
+          defaultNodeId: 'bio-step-1',
+          nodes: [
+            {
+              id: 'bio-orig-1',
+              stage: 'origins',
+              stageLabel: 'Source Origin',
+              name: 'Open-Access Literature Abstracts',
+              license: 'PMC Open Access',
+              licenseBadge: 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300',
+              metric: '56,800 articles',
+              originDetail: 'Harvested from open-access biomedical literature index with article IDs.',
+              transformationDetail: 'Segmented into citation-anchored passages with section labels (methods, results).',
+              downstreamSplit: 'Populates dense/sparse retrieval chunks in "BioRAG Index v2.1".'
+            },
+            {
+              id: 'bio-orig-2',
+              stage: 'origins',
+              stageLabel: 'Source Origin',
+              name: 'Curated Pathway & Target Graph',
+              license: 'CC-BY-4.0',
+              licenseBadge: 'border-sky-400/35 bg-sky-400/10 text-sky-300',
+              metric: '38,400 relation triples',
+              originDetail: 'Versioned biomedical knowledge graph release with evidence codes.',
+              transformationDetail: 'Mapped synonyms to canonical identifiers and preserved source ontology version.',
+              downstreamSplit: 'Links graph neighborhoods to supporting literature passages.'
+            },
+            {
+              id: 'bio-step-1',
+              stage: 'transforms',
+              stageLabel: 'Transformation',
+              name: 'Citation Grounding & Chunking',
+              license: 'Inherited (PMC OA + CC-BY-4.0)',
+              licenseBadge: 'border-amber-400/35 bg-amber-400/10 text-amber-300',
+              metric: '74,300 grounded chunks',
+              originDetail: 'Parents: Open-Access Literature Abstracts + Curated Pathway & Target Graph.',
+              transformationDetail: 'Attached source IDs, offset spans, and license metadata to every chunk before embedding.',
+              downstreamSplit: 'Feeds "biomed-rag-index-v2.1" and "citation-qa-eval".'
+            },
+            {
+              id: 'bio-split-1',
+              stage: 'splits',
+              stageLabel: 'Downstream Split',
+              name: 'biomed-rag-index-v2.1',
+              license: 'Audited · Citation-Linked',
+              licenseBadge: 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300',
+              metric: '74,300 indexed passages',
+              originDetail: 'Derived from Citation Grounding & Chunking.',
+              transformationDetail: 'Indexed with back-pointers to exact source documents and license tags.',
+              downstreamSplit: 'Powers grounded RAG answers & citation faithfulness benchmarks.'
+            }
+          ]
+        }
+      };
+
+      let currentDatasetKey = 'llm';
+      let currentNodeId = DATASETS.llm.defaultNodeId;
+
+      const summaryEl = document.getElementById('dataset-summary');
+      const colOrigins = document.getElementById('col-origins');
+      const colTransforms = document.getElementById('col-transforms');
+      const colSplits = document.getElementById('col-splits');
+      const inspectorEl = document.getElementById('inspector-panel');
+      const tabButtons = document.querySelectorAll('.dataset-tab');
+
+      function renderExplorer() {
+        const dataset = DATASETS[currentDatasetKey];
+        if (!dataset) return;
+
+        summaryEl.textContent = dataset.summary;
+        colOrigins.innerHTML = '';
+        colTransforms.innerHTML = '';
+        colSplits.innerHTML = '';
+
+        dataset.nodes.forEach((node) => {
+          const selected = node.id === currentNodeId;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.setAttribute('aria-pressed', String(selected));
+          card.className = [
+            'lineage-node w-full rounded-xl border p-3.5 text-left focus:outline-none focus:ring-2 focus:ring-sky-400',
+            selected
+              ? 'border-sky-400 bg-sky-400/10 shadow-md shadow-sky-950/50'
+              : 'border-slate-800 bg-slate-950/75 hover:border-slate-600'
+          ].join(' ');
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">${node.stageLabel}</span>
+              <span class="rounded-md border px-2 py-0.5 font-mono text-[10px] ${node.licenseBadge}">${node.license}</span>
+            </div>
+            <div class="mt-2 text-sm font-semibold text-white">${node.name}</div>
+            <div class="mt-1 font-mono text-xs text-slate-400">${node.metric}</div>
+          `;
+
+          card.addEventListener('click', () => {
+            currentNodeId = node.id;
+            renderExplorer();
+          });
+
+          if (node.stage === 'origins') colOrigins.appendChild(card);
+          else if (node.stage === 'transforms') colTransforms.appendChild(card);
+          else colSplits.appendChild(card);
+        });
+
+        const activeNode = dataset.nodes.find((n) => n.id === currentNodeId) || dataset.nodes[0];
+        if (activeNode) {
+          inspectorEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <span class="font-mono text-xs uppercase tracking-wider text-sky-400">Provenance Inspector</span>
+              <span class="rounded-md border px-2 py-0.5 font-mono text-[11px] ${activeNode.licenseBadge}">${activeNode.license}</span>
+            </div>
+
+            <h3 class="mt-4 text-lg font-bold text-white">${activeNode.name}</h3>
+            <p class="mt-1 font-mono text-xs text-slate-400">${activeNode.stageLabel} · ${activeNode.metric}</p>
+
+            <div class="mt-5 space-y-4 text-sm">
+              <div>
+                <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Source Origin</div>
+                <p class="mt-1 leading-relaxed text-slate-200">${activeNode.originDetail}</p>
+              </div>
+
+              <div>
+                <div class="font-mono text-[11px] uppercase tracking-wider text-slate-500">Transformation Step</div>
+                <p class="mt-1 leading-relaxed text-slate-300">${activeNode.transformationDetail}</p>
+              </div>
+
+              <div class="rounded-lg border border-slate-800 bg-slate-950/75 p-3.5">
+                <div class="font-mono text-[11px] uppercase tracking-wider text-sky-400">Downstream Split</div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-300">${activeNode.downstreamSplit}</p>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-dataset');
+          if (!key || !DATASETS[key]) return;
+
+          currentDatasetKey = key;
+          currentNodeId = DATASETS[key].defaultNodeId;
+
+          tabButtons.forEach((b) => {
+            const isActive = b.getAttribute('data-dataset') === key;
+            b.setAttribute('aria-selected', String(isActive));
+            b.className = isActive
+              ? 'dataset-tab rounded-lg border border-sky-400/50 bg-sky-400/15 px-3 py-2 text-xs font-medium text-sky-200 transition sm:text-sm'
+              : 'dataset-tab rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 sm:text-sm';
+          });
+
+          renderExplorer();
+        });
+      });
+
+      // Pre-select pricing tier when clicking a plan CTA
+      const planSelect = document.getElementById('waitlist-plan');
+      document.querySelectorAll('.plan-select-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosenPlan = btn.getAttribute('data-plan');
+          if (chosenPlan && planSelect) {
+            planSelect.value = chosenPlan;
+          }
+        });
+      });
+
+      // Waitlist form validation & confirmation feedback
+      const form = document.getElementById('waitlist-form');
+      const errorEl = document.getElementById('waitlist-error');
+      const confirmationEl = document.getElementById('waitlist-confirmation');
+      const confirmationSummaryEl = document.getElementById('confirmation-summary');
+      const resetBtn = document.getElementById('waitlist-reset');
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        const name = document.getElementById('waitlist-name').value.trim();
+        const email = document.getElementById('waitlist-email').value.trim();
+        const role = document.getElementById('waitlist-role').value;
+        const plan = document.getElementById('waitlist-plan').value;
+        const usecase = document.getElementById('waitlist-usecase').value.trim();
+
+        const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+        if (!name || !emailIsValid) {
+          errorEl.classList.remove('hidden');
+          return;
+        }
+
+        errorEl.classList.add('hidden');
+        form.classList.add('hidden');
+        confirmationEl.classList.remove('hidden');
+
+        const notePart = usecase ? ` Focus: "${usecase}".` : '';
+        confirmationSummaryEl.textContent = `Registered ${name} (${email}) — ${role}, ${plan}.${notePart}`;
+      });
+
+      resetBtn.addEventListener('click', function () {
+        form.reset();
+        confirmationEl.classList.add('hidden');
+        form.classList.remove('hidden');
+        document.getElementById('waitlist-name').focus();
+      });
+
+      // Initial render
+      renderExplorer();
+    })();
+  </script>
+</body>
+</html>
